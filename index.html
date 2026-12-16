@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="paper">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#faf9f5" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Notes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <title>Notes</title>
+  <style>
+    :root { --bg: #faf9f5; --surf: #f2f0e8; --act: #eae7dc; --ink: #1a1918; --mut: #76736c; --line: #e5e2d9; --acc: #0a7aff; --danger: #c0392b; --nf: system-ui, -apple-system, sans-serif; color-scheme: light; }
+    [data-theme=light] { --bg: #fff; --surf: #f2f2f7; --act: #e5e5ea; --ink: #111; --mut: #8a8a8e; --line: #e5e5ea; }
+    [data-theme=dark] { --bg: #1c1c1e; --surf: #2c2c2e; --act: #3a3a3c; --ink: #f2f2f7; --mut: #98989f; --line: #38383a; color-scheme: dark; }
+    [data-theme=black] { --bg: #000; --surf: #1a1a1c; --act: #2a2a2c; --ink: #f5f5f7; --mut: #8e8e93; --line: #232325; color-scheme: dark; }
+    [data-size=s] { font-size: 14px; }
+    [data-size=m] { font-size: 16px; }
+    [data-size=l] { font-size: 18px; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, sans-serif; line-height: 1.4; -webkit-font-smoothing: antialiased; }
+    button, input, textarea { font: inherit; color: inherit; background: transparent; border: 0; outline: 0; border-radius: 0; -webkit-appearance: none; appearance: none; }
+    button { cursor: pointer; }
+    button:focus-visible { outline: .15em solid var(--acc); outline-offset: -.15em; }
+    ::placeholder { color: var(--mut); }
+    header { flex-shrink: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: .5em; padding: env(safe-area-inset-top) max(.75em, calc((100% - 40em) / 2)) 0; min-height: calc(3.25em + env(safe-area-inset-top)); background: var(--bg); border-bottom: 1px solid var(--line); }
+    .cell { display: flex; align-items: center; gap: .1em; min-width: 0; }
+    .cell:first-child { justify-content: flex-start; margin-left: -.5em; }
+    .cell:nth-child(2) { justify-content: center; }
+    .cell:last-child { justify-content: flex-end; margin-right: -.5em; }
+    header h1 { font-size: 1em; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    main { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; padding: 0 max(1em, calc((100% - 40em) / 2)); }
+    #v { flex: 1 0 auto; display: flex; flex-direction: column; padding: .75em 0 calc(1.5em + env(safe-area-inset-bottom)); }
+    #v.fill { flex: 1 1 0; min-height: 0; padding-bottom: calc(.5em + env(safe-area-inset-bottom)); }
+    .ib { width: 2.4em; height: 2.4em; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--acc); transition: background .15s; }
+    .ib:active { background: var(--act); }
+    .ib:disabled { opacity: .3; pointer-events: none; }
+    .ib.dg { color: var(--danger); }
+    .ib.sm { width: 1.8em; height: 1.8em; color: var(--mut); }
+    .ic { width: 1.25em; height: 1.25em; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    .meta { font-size: .78em; color: var(--mut); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .search { display: flex; align-items: center; gap: .5em; padding: .5em .5em .5em .8em; margin-bottom: .75em; background: var(--surf); border-radius: .75em; color: var(--mut); }
+    .search input { flex: 1; min-width: 0; font-size: .95em; color: var(--ink); }
+    .grp { background: var(--surf); border-radius: .9em; overflow: hidden; }
+    .row { width: 100%; display: flex; align-items: center; gap: .75em; padding: .8em .9em; text-align: left; }
+    .row + .row { border-top: 1px solid var(--line); }
+    .row:active { background: var(--act); }
+    .row .ic { color: var(--acc); }
+    .dgr, .dgr .ic { color: var(--danger); }
+    .rt { flex: 1; min-width: 0; font-size: .95em; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .15em; }
+    .end { display: flex; align-items: center; gap: .2em; color: var(--mut); font-size: .85em; flex-shrink: 0; }
+    .end .ic { width: 1em; height: 1em; color: var(--mut); }
+    .lbl { font-size: .8em; color: var(--mut); margin: 1.5em .9em .5em; }
+    .cnt { text-align: center; margin-top: 1.5em; }
+    .empty { padding: 3em 1em; text-align: center; color: var(--mut); font-size: .9em; }
+    .nt { font-size: 1.6em; font-weight: 650; letter-spacing: -.02em; line-height: 1.2; word-break: break-word; }
+    .nti { width: 100%; font-size: 1.6em; font-weight: 650; letter-spacing: -.02em; line-height: 1.2; }
+    .sub { display: flex; align-items: center; gap: .75em; margin: .5em 0 .75em; }
+    .chip { display: inline-flex; align-items: center; gap: .4em; align-self: flex-start; max-width: 100%; padding: .3em .75em; margin-bottom: 1em; border-radius: 2em; background: var(--surf); color: var(--acc); font-size: .8em; }
+    .chip .ic { width: 1.1em; height: 1.1em; }
+    .chip span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .body { font-family: var(--nf); line-height: 1.7; word-break: break-word; }
+    .body p { margin-top: .8em; }
+    .body p:first-child, .body h3:first-child { margin-top: 0; }
+    .body h3 { margin-top: 1.3em; font-size: 1.1em; font-weight: 650; }
+    .body ul { list-style: none; margin-top: .6em; }
+    .body li { display: flex; gap: .6em; margin-top: .25em; }
+    .body li::before { content: "•"; color: var(--acc); }
+    .ed { flex: 1; min-height: 0; width: 100%; resize: none; font-family: var(--nf); line-height: 1.7; padding: .25em 0 .5em; }
+    .set { display: flex; align-items: center; justify-content: space-between; gap: 1em; padding: .75em .9em; }
+    .set + .set { border-top: 1px solid var(--line); }
+    .sl { font-size: .95em; }
+    .seg { display: flex; gap: .1em; width: 13em; padding: .15em; background: var(--act); border-radius: .6em; }
+    .seg button { flex: 1; padding: .4em .5em; border-radius: .45em; font-size: .82em; color: var(--mut); }
+    .seg button.on { background: var(--bg); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .15); }
+    .tiles { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: .5em; }
+    .tile { display: flex; flex-direction: column; align-items: center; gap: .4em; font-size: .75em; color: var(--mut); }
+    .tile.on { color: var(--ink); font-weight: 600; }
+    .sw { width: 100%; aspect-ratio: 1; border-radius: .8em; border: 2px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 1.3em; font-weight: 600; }
+    .tile.on .sw { border-color: var(--acc); }
+    .dots { display: flex; gap: .7em; }
+    .dot { width: 1.5em; height: 1.5em; border-radius: 50%; }
+    .dot.on { box-shadow: 0 0 0 .15em var(--surf), 0 0 0 .3em currentColor; }
+    .tg { position: relative; width: 2.6em; height: 1.55em; border-radius: 1em; background: var(--act); transition: background .2s; flex-shrink: 0; }
+    .tg::after { content: ""; position: absolute; top: .15em; left: .15em; width: 1.25em; height: 1.25em; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .3); transition: transform .2s; }
+    .tg.on { background: var(--acc); }
+    .tg.on::after { transform: translateX(1.05em); }
+    #m { position: fixed; inset: 0; z-index: 10; display: flex; align-items: flex-start; justify-content: center; padding: calc(env(safe-area-inset-top) + .5em) calc(.75em + env(safe-area-inset-right)) 0 calc(.75em + env(safe-area-inset-left)); background: rgba(0, 0, 0, 0); transition: background .3s; }
+    #m.on { background: rgba(0, 0, 0, .35); }
+    .sheet { width: 100%; max-width: 24em; max-height: calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1em); display: flex; flex-direction: column; overflow: hidden; border-radius: 1.5em; background: var(--bg); background: color-mix(in srgb, var(--bg) 80%, transparent); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); box-shadow: 0 .5em 2.5em rgba(0, 0, 0, .25), 0 0 0 1px var(--line); transform: translateY(-130%); transition: transform .4s cubic-bezier(.32, .72, 0, 1); }
+    #m.on .sheet { transform: none; }
+    .sh { display: flex; flex-direction: column; gap: .35em; padding: 1.25em 1.25em 1em; text-align: center; }
+    .sh h2 { font-size: 1.05em; font-weight: 600; }
+    .sh p { font-size: .85em; color: var(--mut); }
+    .sh input { margin-top: .6em; padding: .6em .8em; background: var(--surf); border-radius: .6em; font-size: .95em; text-align: left; }
+    .plist { flex: 1 1 auto; min-height: 0; overflow-y: auto; border-top: 1px solid var(--line); }
+    .pr { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 1em; padding: .75em 1.25em; text-align: left; }
+    .pr + .pr { border-top: 1px solid var(--line); }
+    .pr:active { background: var(--act); }
+    .pr .ic { color: var(--acc); }
+    .nf { display: flex; align-items: center; gap: .25em; padding: .3em .5em .3em 1.25em; border-top: 1px solid var(--line); }
+    .nf input { flex: 1; min-width: 0; padding: .5em 0; font-size: .95em; }
+    .acts { display: flex; flex-shrink: 0; border-top: 1px solid var(--line); }
+    .acts button { flex: 1; padding: .9em; color: var(--acc); }
+    .acts button + button { border-left: 1px solid var(--line); font-weight: 600; }
+    .acts .b { font-weight: 600; }
+    .acts .dg { color: var(--danger); }
+    .grab { flex-shrink: 0; padding: .5em 0 .6em; }
+    .grab::after { content: ""; display: block; width: 2.5em; height: .3em; margin: auto; border-radius: 1em; background: var(--mut); opacity: .4; }
+    .toast { position: fixed; left: 50%; bottom: calc(1.5em + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20; padding: .5em 1em; border-radius: 2em; background: var(--ink); color: var(--bg); font-size: .8em; opacity: 0; pointer-events: none; transition: opacity .2s; }
+    .toast.show { opacity: 1; }
+    @media (hover: hover) { .ib:hover, .row:hover, .pr:hover { background: var(--act); } }
+    @media (prefers-reduced-motion: reduce) { .sheet, #m { transition: none; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="cell" id="hl"></div>
+    <div class="cell" id="ht"></div>
+    <div class="cell" id="hr"></div>
+  </header>
+  <main id="main"><div id="v"></div></main>
+  <div id="m" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const $ = id => document.getElementById(id);
+      const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+      // Icons
+      const P = {
+        search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+        x: '<path d="M18 6L6 18M6 6l12 12"/>',
+        plus: '<path d="M12 5v14M5 12h14"/>',
+        back: '<path d="M15 18l-6-6 6-6"/>',
+        next: '<path d="M9 18l6-6-6-6"/>',
+        folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+        folderPlus: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13h6"/>',
+        notes: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+        edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+        eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+        compose: '<path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/><path d="M18.4 2.6a2 2 0 0 1 2.9 2.9L12 14.8l-4 1 1-4z"/>',
+        trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
+        check: '<path d="M20 6L9 17l-5-5"/>',
+        export: '<path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
+        import: '<path d="M12 15V3m0 0L8 7m4-4l4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
+        settings: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'
+      };
+      const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+      const ib = (a, i, l, c = '', d = false) => `<button class="ib ${c}" data-a="${a}" aria-label="${l}" title="${l}"${d ? ' disabled' : ''}>${ic(i)}</button>`;
+
+      // Settings (localStorage, separate from notes data)
+      const DEF = { theme: 'system', acc: 'blue', size: 'm', font: 'sans', sort: 'modified', prev: true };
+      const ACC = { blue: '#0a7aff', green: '#2f9e6b', violet: '#8b5cf6', rose: '#e0457b', clay: '#c96442' };
+      const FONTS = { sans: 'system-ui, -apple-system, sans-serif', serif: 'ui-serif, Georgia, serif', mono: 'ui-monospace, Menlo, monospace' };
+      const THEMES = [
+        ['system', 'System', 'linear-gradient(135deg, #faf9f5 50%, #1c1c1e 50%)', '#8a8a8e'],
+        ['paper', 'Paper', '#faf9f5', '#1a1918'],
+        ['light', 'Light', '#fff', '#111'],
+        ['dark', 'Dark', '#1c1c1e', '#f2f2f7'],
+        ['black', 'Black', '#000', '#f5f5f7']
+      ];
+      let cfg = { ...DEF };
+      try { cfg = { ...DEF, ...JSON.parse(localStorage.getItem('notes.cfg')) }; } catch {}
+      const saveCfg = () => { try { localStorage.setItem('notes.cfg', JSON.stringify(cfg)); } catch {} };
+      const mq = matchMedia('(prefers-color-scheme: dark)');
+      const applyCfg = () => {
+        const r = document.documentElement;
+        r.dataset.theme = cfg.theme === 'system' ? (mq.matches ? 'dark' : 'paper') : cfg.theme;
+        r.dataset.size = cfg.size;
+        r.style.setProperty('--acc', ACC[cfg.acc] || ACC.blue);
+        r.style.setProperty('--nf', FONTS[cfg.font] || FONTS.sans);
+        document.querySelector('meta[name=theme-color]').content = getComputedStyle(r).getPropertyValue('--bg').trim();
+      };
+      mq.addEventListener('change', applyCfg);
+
+      // Notes storage (IndexedDB) with debounced autosave
+      const S = { folders: [], notes: [], view: 'folders', back: 'folders', folder: 'All Notes', id: null, q: '', search: false, edit: false };
+      let idb = null, dirty = false, timer = null, installEvt = null;
+      const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+      const norm = n => { n.folders = Array.isArray(n.folders) ? n.folders : n.folder ? [n.folder] : []; delete n.folder; n.title = n.title || ''; n.body = n.body || ''; return n; };
+      const adopt = d => {
+        S.notes = d.notes.map(norm);
+        S.folders = [...new Set([...(Array.isArray(d.folders) ? d.folders : []), ...S.notes.flatMap(n => n.folders)])];
+      };
+      const loadDB = async () => {
+        try {
+          const o = indexedDB.open('MinimalNotesDB', 1);
+          o.onupgradeneeded = () => o.result.createObjectStore('kv');
+          idb = await req(o);
+          const d = await req(idb.transaction('kv').objectStore('kv').get('state'));
+          if (d && Array.isArray(d.notes)) adopt(d);
+        } catch (e) { console.error(e); }
+      };
+      const saveDB = async () => {
+        if (!idb) return;
+        try { await req(idb.transaction('kv', 'readwrite').objectStore('kv').put({ folders: S.folders, notes: S.notes }, 'state')); }
+        catch (e) { console.error(e); toast('Save failed'); }
+      };
+      const saveSoon = () => { dirty = true; clearTimeout(timer); timer = setTimeout(flush, 400); };
+      const flush = () => { clearTimeout(timer); if (dirty) { dirty = false; saveDB(); } };
+
+      // Helpers
+      let toastTimer = null;
+      const toast = msg => {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+      };
+      const sd = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); };
+      const fd = iso => { const d = new Date(iso); return isNaN(d) ? '' : `${sd(iso)} · ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`; };
+      const words = s => { const n = (s.trim().match(/\S+/g) || []).length; return `${n} word${n === 1 ? '' : 's'}`; };
+      const cur = () => S.notes.find(n => n.id === S.id);
+      const key = n => cfg.sort === 'created' ? n.createdAt || n.updatedAt : n.updatedAt;
+      const sorted = a => [...a].sort((x, y) => cfg.sort === 'title' ? x.title.localeCompare(y.title) : new Date(key(y)) - new Date(key(x)));
+      const list = scope => {
+        const q = S.q.trim().toLowerCase();
+        return sorted(S.notes.filter(n =>
+          (scope === 'folders' || S.folder === 'All Notes' || n.folders.includes(S.folder)) &&
+          (!q || `${n.title}\n${n.body}\n${n.folders.join(' ')}`.toLowerCase().includes(q))
+        ));
+      };
+      const md = text => {
+        let h = '', ul = false;
+        const close = () => { if (ul) { h += '</ul>'; ul = false; } };
+        (text || '').split('\n').forEach(raw => {
+          const l = raw.trim(), b = l.match(/^[-*•]\s+(.*)$/), t = l.match(/^#{1,3}\s+(.*)$/);
+          if (b) { if (!ul) { h += '<ul>'; ul = true; } h += `<li>${esc(b[1])}</li>`; return; }
+          close();
+          if (t) h += `<h3>${esc(t[1])}</h3>`;
+          else if (l) h += `<p>${esc(l)}</p>`;
+        });
+        close();
+        return h;
+      };
+
+      // Top sheet modals
+      let mOk = null, mTimer = null;
+      const modal = (html, ok) => {
+        const m = $('m');
+        clearTimeout(mTimer);
+        m.innerHTML = `<div class="sheet">${html}<div class="grab" aria-hidden="true"></div></div>`;
+        mOk = ok;
+        m.hidden = false;
+        void m.offsetWidth;
+        m.classList.add('on');
+      };
+      const closeModal = () => {
+        const m = $('m');
+        m.classList.remove('on');
+        mOk = null;
+        mTimer = setTimeout(() => { m.hidden = true; m.innerHTML = ''; }, 350);
+      };
+      const ask = (title, msg, label, ok) => modal(`<div class="sh"><h2>${esc(title)}</h2>${msg ? `<p>${esc(msg)}</p>` : ''}</div><div class="acts"><button data-a="mx">Cancel</button><button class="dg" data-a="mok">${label}</button></div>`, ok);
+      const chip = n => `${ic('folder')}<span>${esc(n.folders.join(', ') || 'Add to folder')}</span>`;
+      const tagRows = n => S.folders.length
+        ? S.folders.map(f => `<button class="pr" data-a="tag" data-v="${esc(f)}"><span>${esc(f)}</span>${n.folders.includes(f) ? ic('check') : ''}</button>`).join('')
+        : '<div class="empty">No folders yet</div>';
+
+      // Views: each returns header slots and main html
+      const searchBox = () => !S.search ? '' : `<div class="search">${ic('search')}<input id="sq" type="text" placeholder="Search" aria-label="Search" autocomplete="off" value="${esc(S.q)}" /><button class="ib sm" id="sx" data-a="clearq" aria-label="Clear" hidden>${ic('x')}</button></div>`;
+
+      const noteRow = n => {
+        const snip = (n.body.match(/\S.*/) || [''])[0].slice(0, 90);
+        return `<button class="row" data-a="open" data-v="${esc(n.id)}"><span class="col"><span class="rt">${esc(n.title.trim() || 'Untitled')}</span><span class="meta">${esc(sd(n.updatedAt))}${cfg.prev && snip ? ' · ' + esc(snip) : ''}</span></span></button>`;
+      };
+
+      const V = {
+        folders: () => ({
+          t: 'Folders',
+          hl: ib('settings', 'settings', 'Settings'),
+          hr: ib('search', 'search', 'Search') + ib('newfolder', 'folderPlus', 'New folder'),
+          html: `${searchBox()}<div id="res"></div>`
+        }),
+        list: () => ({
+          t: S.folder,
+          hl: ib('back', 'back', 'Back'),
+          hr: ib('search', 'search', 'Search') + (S.folder !== 'All Notes' ? ib('delfolder', 'trash', 'Delete folder', 'dg') : '') + ib('new', 'compose', 'New note'),
+          html: `${searchBox()}<div id="res"></div>`
+        }),
+        note: () => {
+          const n = cur();
+          const head = t => `${t}<div class="sub"><time class="meta">${esc(fd(n.updatedAt))}</time><span class="meta" id="wc">${words(n.body)}</span></div><button class="chip" id="chip" data-a="tags">${chip(n)}</button>`;
+          if (S.edit) return {
+            hl: ib('back', 'back', 'Back'),
+            hr: ib('read', 'eye', 'Done editing') + ib('del', 'trash', 'Delete', 'dg'),
+            fill: true,
+            html: `${head(`<input id="et" class="nti" type="text" placeholder="Title" aria-label="Title" value="${esc(n.title)}" />`)}<textarea id="eb" class="ed" placeholder="Write..." aria-label="Note">${esc(n.body)}</textarea>`
+          };
+          const c = list(S.back), i = c.findIndex(x => x.id === n.id), pg = c.length > 1 && i >= 0;
+          return {
+            hl: ib('back', 'back', 'Back'),
+            hr: (pg ? ib('prev', 'back', 'Previous', '', i <= 0) + ib('next', 'next', 'Next', '', i >= c.length - 1) : '') + ib('edit', 'edit', 'Edit') + ib('del', 'trash', 'Delete', 'dg'),
+            html: `${head(`<h1 class="nt">${esc(n.title.trim() || 'Untitled')}</h1>`)}<div class="body">${md(n.body)}</div>`
+          };
+        },
+        settings: () => {
+          const seg = (k, opts) => `<div class="seg">${opts.map(([v, l]) => `<button class="${cfg[k] === v ? 'on' : ''}" data-a="cfg" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
+          const tiles = THEMES.map(([id, l, bg, fg]) => `<button class="tile ${cfg.theme === id ? 'on' : ''}" data-a="cfg" data-k="theme" data-v="${id}"><span class="sw" style="background:${bg};color:${fg}">Aa</span>${l}</button>`).join('');
+          const dots = Object.entries(ACC).map(([k, c]) => `<button class="dot ${cfg.acc === k ? 'on' : ''}" data-a="cfg" data-k="acc" data-v="${k}" style="background:${c};color:${c}" aria-label="${k}"></button>`).join('');
+          return {
+            t: 'Settings',
+            hl: ib('back', 'back', 'Back'),
+            html: `
+              <div class="lbl">Appearance</div>
+              <div class="grp">
+                <div class="set"><div class="tiles">${tiles}</div></div>
+                <div class="set"><span class="sl">Accent</span><div class="dots">${dots}</div></div>
+                <div class="set"><span class="sl">Text size</span>${seg('size', [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']])}</div>
+                <div class="set"><span class="sl">Note font</span>${seg('font', [['sans', 'Sans'], ['serif', 'Serif'], ['mono', 'Mono']])}</div>
+              </div>
+              <div class="lbl">Notes</div>
+              <div class="grp">
+                <div class="set"><span class="sl">Sort by</span>${seg('sort', [['modified', 'Modified'], ['created', 'Created'], ['title', 'Title']])}</div>
+                <div class="set"><span class="sl">Show previews</span><button class="tg ${cfg.prev ? 'on' : ''}" data-a="cfg" data-k="prev" role="switch" aria-checked="${cfg.prev}" aria-label="Show previews"></button></div>
+              </div>
+              <div class="lbl">Data</div>
+              <div class="grp">
+                ${installEvt ? `<button class="row" data-a="install">${ic('plus')}<span class="rt">Install app</span></button>` : ''}
+                <button class="row" data-a="export">${ic('export')}<span class="rt">Export .db</span></button>
+                <button class="row" data-a="import">${ic('import')}<span class="rt">Import .db</span></button>
+                <button class="row dgr" data-a="wipe">${ic('trash')}<span class="rt">Delete all notes</span></button>
+              </div>
+              <div class="meta cnt">${S.notes.length} notes · ${S.folders.length} folders</div>
+              <input id="fi" type="file" accept=".db,.sqlite,.json" hidden />`
+          };
+        }
+      };
+
+      // Fills #res on folders/list views
+      const paint = () => {
+        const el = $('res');
+        if (!el) return;
+        if ($('sx')) $('sx').hidden = !S.q;
+        if (S.view === 'folders' && !S.q.trim()) {
+          const items = [['All Notes', S.notes.length], ...S.folders.map(f => [f, S.notes.filter(n => n.folders.includes(f)).length])];
+          el.innerHTML = `<div class="grp">${items.map(([f, c]) => `<button class="row" data-a="folder" data-v="${esc(f)}">${ic(f === 'All Notes' ? 'notes' : 'folder')}<span class="rt">${esc(f)}</span><span class="end">${c}${ic('next')}</span></button>`).join('')}</div>`;
+          return;
+        }
+        const a = list(S.view);
+        el.innerHTML = a.length ? `<div class="grp">${a.map(noteRow).join('')}</div>` : `<div class="empty">${S.q.trim() ? 'No results' : 'No notes yet'}</div>`;
+      };
+
+      let lastKey = '';
+      const render = () => {
+        if (S.view === 'note' && !cur()) S.view = S.back;
+        const v = V[S.view]();
+        $('hl').innerHTML = v.hl || '';
+        $('ht').innerHTML = v.t ? `<h1>${esc(v.t)}</h1>` : '';
+        $('hr').innerHTML = v.hr || '';
+        $('v').className = v.fill ? 'fill' : '';
+        $('v').innerHTML = v.html;
+        const k = `${S.view}|${S.id}|${S.edit}`;
+        if (k !== lastKey) { $('main').scrollTop = 0; lastKey = k; }
+        paint();
+      };
+
+      // Navigation
+      const tidy = () => {
+        const n = cur();
+        if (n && !n.title.trim() && !n.body.trim()) { S.notes = S.notes.filter(x => x !== n); S.id = null; dirty = true; }
+        flush();
+      };
+      const go = view => {
+        if (S.view === 'note') tidy();
+        if (view !== 'note' && S.view !== 'note') { S.q = ''; S.search = false; }
+        S.view = view;
+        S.edit = false;
+        render();
+      };
+      const open = (id, from, edit = false) => {
+        if (S.view === 'note' && S.id !== id) tidy();
+        Object.assign(S, { id, back: from, edit, view: 'note' });
+        render();
+      };
+      const step = d => {
+        const c = list(S.back), i = c.findIndex(n => n.id === S.id);
+        if (c[i + d]) open(c[i + d].id, S.back);
+      };
+      const addFolder = raw => {
+        const name = (raw || '').trim();
+        if (!name || name.toLowerCase() === 'all notes') return;
+        if (S.folders.some(f => f.toLowerCase() === name.toLowerCase())) return toast('Folder exists');
+        S.folders.push(name);
+        saveDB();
+        render();
+      };
+
+      const exportDB = () => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([JSON.stringify({ folders: S.folders, notes: S.notes })], { type: 'application/octet-stream' }));
+        a.download = `notes-${new Date().toISOString().slice(0, 10)}.db`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 500);
+        toast('Exported');
+      };
+      const importDB = async file => {
+        try {
+          const d = JSON.parse(await file.text());
+          if (!d || !Array.isArray(d.notes)) throw new Error();
+          adopt(d);
+          await saveDB();
+          toast('Imported');
+          go('folders');
+        } catch { toast('Invalid .db file'); }
+      };
+
+      const A = {
+        open: el => open(el.dataset.v, S.view),
+        folder: el => { S.folder = el.dataset.v; go('list'); },
+        back: () => go(S.view === 'note' ? S.back : 'folders'),
+        settings: () => go('settings'),
+        new: () => {
+          const from = S.view === 'list' ? 'list' : 'folders', now = new Date().toISOString();
+          const n = { id: 'n' + Date.now(), title: '', body: '', folders: from === 'list' && S.folder !== 'All Notes' ? [S.folder] : [], createdAt: now, updatedAt: now };
+          S.notes.unshift(n);
+          open(n.id, from, true);
+          $('et').focus();
+        },
+        newfolder: () => {
+          modal(`<div class="sh"><h2>New folder</h2><input id="mi" data-enter="mok" type="text" maxlength="28" placeholder="Name" autocomplete="off" /></div><div class="acts"><button data-a="mx">Cancel</button><button class="b" data-a="mok">Add</button></div>`, addFolder);
+          $('mi').focus();
+        },
+        delfolder: () => {
+          const f = S.folder;
+          ask(`Delete “${f}”?`, 'Notes stay in All Notes.', 'Delete', () => {
+            S.folders = S.folders.filter(x => x !== f);
+            S.notes.forEach(n => { n.folders = n.folders.filter(x => x !== f); });
+            S.folder = 'All Notes';
+            saveDB();
+            go('folders');
+          });
+        },
+        search: () => {
+          S.search = !S.search;
+          if (!S.search) S.q = '';
+          render();
+          if (S.search) $('sq').focus();
+        },
+        clearq: () => { S.q = ''; $('sq').value = ''; paint(); $('sq').focus(); },
+        edit: () => { S.edit = true; render(); $('eb').focus(); },
+        read: () => { S.edit = false; render(); },
+        del: () => ask('Delete this note?', '', 'Delete', () => {
+          S.notes = S.notes.filter(n => n.id !== S.id);
+          S.id = null;
+          saveDB();
+          toast('Deleted');
+          go(S.back);
+        }),
+        prev: () => step(-1),
+        next: () => step(1),
+        tags: () => {
+          const n = cur();
+          modal(`<div class="sh"><h2>Folders</h2></div><div class="plist" id="pl">${tagRows(n)}</div><div class="nf"><input id="mi" data-enter="addtag" type="text" maxlength="28" placeholder="New folder" autocomplete="off" />${ib('addtag', 'plus', 'Add folder')}</div><div class="acts"><button class="b" data-a="mx">Done</button></div>`);
+        },
+        tag: el => {
+          const n = cur(), f = el.dataset.v;
+          n.folders = n.folders.includes(f) ? n.folders.filter(x => x !== f) : [...n.folders, f];
+          $('pl').innerHTML = tagRows(n);
+          $('chip').innerHTML = chip(n);
+          saveSoon();
+        },
+        addtag: () => {
+          const n = cur(), raw = $('mi').value.trim();
+          if (!n || !raw || raw.toLowerCase() === 'all notes') return;
+          const f = S.folders.find(x => x.toLowerCase() === raw.toLowerCase()) || raw;
+          if (!S.folders.includes(f)) S.folders.push(f);
+          if (!n.folders.includes(f)) n.folders.push(f);
+          $('mi').value = '';
+          $('pl').innerHTML = tagRows(n);
+          $('pl').scrollTop = $('pl').scrollHeight;
+          $('chip').innerHTML = chip(n);
+          saveSoon();
+        },
+        cfg: el => {
+          const { k, v } = el.dataset;
+          cfg[k] = k === 'prev' ? !cfg.prev : v;
+          saveCfg();
+          applyCfg();
+          render();
+        },
+        install: async () => {
+          if (!installEvt) return;
+          installEvt.prompt();
+          await installEvt.userChoice.catch(() => {});
+          installEvt = null;
+          render();
+        },
+        export: exportDB,
+        import: () => { $('fi').value = ''; $('fi').click(); },
+        wipe: () => ask('Delete all notes and folders?', 'This cannot be undone.', 'Delete all', () => {
+          S.notes = [];
+          S.folders = [];
+          S.id = null;
+          saveDB();
+          go('folders');
+        }),
+        mx: closeModal,
+        mok: () => {
+          const f = mOk, v = $('mi') ? $('mi').value : '';
+          closeModal();
+          if (f) f(v);
+        }
+      };
+
+      // Events
+      document.addEventListener('click', e => {
+        const el = e.target.closest('[data-a]');
+        if (el) A[el.dataset.a]?.(el);
+        else if (e.target.id === 'm') closeModal();
+      });
+
+      document.addEventListener('input', e => {
+        const id = e.target.id;
+        if (id === 'sq') { S.q = e.target.value; paint(); }
+        else if (id === 'et' || id === 'eb') {
+          const n = cur();
+          if (!n) return;
+          n.title = $('et').value;
+          n.body = $('eb').value;
+          n.updatedAt = new Date().toISOString();
+          $('wc').textContent = words(n.body);
+          saveSoon();
+        }
+      });
+
+      document.addEventListener('change', e => {
+        if (e.target.id === 'fi' && e.target.files[0]) importDB(e.target.files[0]);
+      });
+
+      document.addEventListener('keydown', e => {
+        if (!$('m').hidden) {
+          if (e.key === 'Escape') closeModal();
+          else if (e.key === 'Enter' && e.target.dataset.enter) { e.preventDefault(); A[e.target.dataset.enter](); }
+        } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+          e.preventDefault();
+          flush();
+        } else if (e.key === 'Escape') {
+          if (S.edit) A.read();
+          else if (S.view !== 'folders') A.back();
+        }
+      });
+
+      // Swipe up on a sheet to dismiss
+      let ty = null;
+      $('m').addEventListener('touchstart', e => { ty = e.target.closest('.plist, input') ? null : e.touches[0].clientY; }, { passive: true });
+      $('m').addEventListener('touchend', e => { if (ty !== null && ty - e.changedTouches[0].clientY > 50) closeModal(); ty = null; });
+
+      addEventListener('pagehide', tidy);
+      document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+
+      applyCfg();
+      render();
+      loadDB().then(render);
+
+      // PWA: install, persistent storage, service worker with update prompt
+      addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (S.view === 'settings') render(); });
+      addEventListener('appinstalled', () => { installEvt = null; if (S.view === 'settings') render(); });
+      navigator.storage?.persist?.();
+      if ('serviceWorker' in navigator) {
+        let applying = false;
+        const offer = w => modal(`<div class="sh"><h2>Update available</h2><p>Reload to use the latest version.</p></div><div class="acts"><button data-a="mx">Later</button><button class="b" data-a="mok">Reload</button></div>`, () => { applying = true; flush(); w.postMessage('skip'); });
+        navigator.serviceWorker.addEventListener('controllerchange', () => { if (applying) location.reload(); });
+        navigator.serviceWorker.register('sw.js').then(reg => {
+          const ready = () => navigator.serviceWorker.controller && $('m').hidden;
+          reg.addEventListener('updatefound', () => {
+            const w = reg.installing;
+            w?.addEventListener('statechange', () => { if (w.state === 'installed' && ready()) offer(w); });
+          });
+          if (reg.waiting && ready()) offer(reg.waiting);
+          document.addEventListener('visibilitychange', () => {
+            if (document.hidden) return;
+            reg.update().catch(() => {});
+            if (reg.waiting && ready()) offer(reg.waiting);
+          });
+        }).catch(console.error);
+      }
+    })();
+  </script>
+</body>
+</html>
