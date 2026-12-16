@@ -9,9 +9,9 @@
   <meta name="apple-mobile-web-app-title" content="Notes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="icon.png" type="image/png" />
   <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="apple-touch-icon" href="icon.png" />
   <title>Notes</title>
   <style>
     :root { --bg: #faf9f5; --surf: #f2f0e8; --act: #eae7dc; --ink: #1a1918; --mut: #76736c; --line: #e5e2d9; --acc: #0a7aff; --danger: #c0392b; --nf: system-ui, -apple-system, sans-serif; color-scheme: light; }
@@ -29,12 +29,13 @@
     button { cursor: pointer; }
     button:focus-visible { outline: .15em solid var(--acc); outline-offset: -.15em; }
     ::placeholder { color: var(--mut); }
-    header { flex-shrink: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: .5em; padding: env(safe-area-inset-top) max(.75em, calc((100% - 40em) / 2)) 0; min-height: calc(3.25em + env(safe-area-inset-top)); background: var(--bg); border-bottom: 1px solid var(--line); }
+    header { flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; gap: .5em; padding: env(safe-area-inset-top) max(.75em, calc((100% - 40em) / 2)) 0; min-height: calc(3.25em + env(safe-area-inset-top)); background: var(--bg); border-bottom: 1px solid var(--line); }
     .cell { display: flex; align-items: center; gap: .1em; min-width: 0; }
-    .cell:first-child { justify-content: flex-start; margin-left: -.5em; }
-    .cell:nth-child(2) { justify-content: center; }
-    .cell:last-child { justify-content: flex-end; margin-right: -.5em; }
-    header h1 { font-size: 1em; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #hl { flex: 1; margin-left: -.5em; }
+    #hr { flex-shrink: 0; margin-right: -.5em; }
+    header h1 { padding-left: .15em; font-size: 1.05em; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .crumb { display: inline-flex; align-items: center; min-width: 0; padding: .4em .6em .4em .1em; color: var(--acc); font-weight: 500; }
+    .crumb span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     main { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; padding: 0 max(1em, calc((100% - 40em) / 2)); }
     #v { flex: 1 0 auto; display: flex; flex-direction: column; padding: .75em 0 calc(1.5em + env(safe-area-inset-bottom)); }
     #v.fill { flex: 1 1 0; min-height: 0; padding-bottom: calc(.5em + env(safe-area-inset-bottom)); }
@@ -62,6 +63,10 @@
     .empty { padding: 3em 1em; text-align: center; color: var(--mut); font-size: .9em; }
     .nt { font-size: 1.6em; font-weight: 650; letter-spacing: -.02em; line-height: 1.2; word-break: break-word; }
     .nti { width: 100%; font-size: 1.6em; font-weight: 650; letter-spacing: -.02em; line-height: 1.2; }
+    .fhead { display: flex; align-items: center; gap: .25em; }
+    .fname { flex: 1; min-width: 0; margin: 0 -.3em; padding: .1em .3em; border-radius: .4em; font-size: 1.6em; font-weight: 650; letter-spacing: -.02em; line-height: 1.2; text-overflow: ellipsis; }
+    .fname:focus:not([readonly]) { background: var(--surf); }
+    .fcnt { margin: .1em 0 .9em; }
     .sub { display: flex; align-items: center; gap: .75em; margin: .5em 0 .75em; }
     .chip { display: inline-flex; align-items: center; gap: .4em; align-self: flex-start; max-width: 100%; padding: .3em .75em; margin-bottom: 1em; border-radius: 2em; background: var(--surf); color: var(--acc); font-size: .8em; }
     .chip .ic { width: 1.1em; height: 1.1em; }
@@ -123,7 +128,6 @@
 <body>
   <header>
     <div class="cell" id="hl"></div>
-    <div class="cell" id="ht"></div>
     <div class="cell" id="hr"></div>
   </header>
   <main id="main"><div id="v"></div></main>
@@ -140,6 +144,7 @@
       // Icons
       const P = {
         search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+        home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
         x: '<path d="M18 6L6 18M6 6l12 12"/>',
         plus: '<path d="M12 5v14M5 12h14"/>',
         back: '<path d="M15 18l-6-6 6-6"/>',
@@ -280,28 +285,26 @@
       const V = {
         folders: () => ({
           t: 'Folders',
-          hl: ib('settings', 'settings', 'Settings'),
-          hr: ib('search', 'search', 'Search') + ib('newfolder', 'folderPlus', 'New folder'),
+          hr: ib('search', 'search', 'Search') + ib('newfolder', 'folderPlus', 'New folder') + ib('settings', 'settings', 'Settings'),
           html: `${searchBox()}<div id="res"></div>`
         }),
         list: () => ({
-          t: S.folder,
-          hl: ib('back', 'back', 'Back'),
+          t: 'Notes',
           hr: ib('search', 'search', 'Search') + (S.folder !== 'All Notes' ? ib('delfolder', 'trash', 'Delete folder', 'dg') : '') + ib('new', 'compose', 'New note'),
-          html: `${searchBox()}<div id="res"></div>`
+          html: `<div class="fhead"><input id="fn" class="fname" type="text" maxlength="28" enterkeyhint="done" autocomplete="off" aria-label="Folder name" value="${esc(S.folder)}"${S.folder === 'All Notes' ? ' readonly' : ''} />${S.folder !== 'All Notes' ? ib('rename', 'edit', 'Rename folder', 'sm') : ''}</div><div class="meta fcnt" id="fc"></div>${searchBox()}<div id="res"></div>`
         }),
         note: () => {
-          const n = cur();
+          const n = cur(), back = S.back === 'list' ? S.folder : 'Folders';
           const head = t => `${t}<div class="sub"><time class="meta">${esc(fd(n.updatedAt))}</time><span class="meta" id="wc">${words(n.body)}</span></div><button class="chip" id="chip" data-a="tags">${chip(n)}</button>`;
           if (S.edit) return {
-            hl: ib('back', 'back', 'Back'),
+            crumb: back,
             hr: ib('read', 'eye', 'Done editing') + ib('del', 'trash', 'Delete', 'dg'),
             fill: true,
             html: `${head(`<input id="et" class="nti" type="text" placeholder="Title" aria-label="Title" value="${esc(n.title)}" />`)}<textarea id="eb" class="ed" placeholder="Write..." aria-label="Note">${esc(n.body)}</textarea>`
           };
           const c = list(S.back), i = c.findIndex(x => x.id === n.id), pg = c.length > 1 && i >= 0;
           return {
-            hl: ib('back', 'back', 'Back'),
+            crumb: back,
             hr: (pg ? ib('prev', 'back', 'Previous', '', i <= 0) + ib('next', 'next', 'Next', '', i >= c.length - 1) : '') + ib('edit', 'edit', 'Edit') + ib('del', 'trash', 'Delete', 'dg'),
             html: `${head(`<h1 class="nt">${esc(n.title.trim() || 'Untitled')}</h1>`)}<div class="body">${md(n.body)}</div>`
           };
@@ -312,7 +315,6 @@
           const dots = Object.entries(ACC).map(([k, c]) => `<button class="dot ${cfg.acc === k ? 'on' : ''}" data-a="cfg" data-k="acc" data-v="${k}" style="background:${c};color:${c}" aria-label="${k}"></button>`).join('');
           return {
             t: 'Settings',
-            hl: ib('back', 'back', 'Back'),
             html: `
               <div class="lbl">Appearance</div>
               <div class="grp">
@@ -350,6 +352,7 @@
           return;
         }
         const a = list(S.view);
+        if ($('fc')) $('fc').textContent = `${a.length} note${a.length === 1 ? '' : 's'}`;
         el.innerHTML = a.length ? `<div class="grp">${a.map(noteRow).join('')}</div>` : `<div class="empty">${S.q.trim() ? 'No results' : 'No notes yet'}</div>`;
       };
 
@@ -357,8 +360,7 @@
       const render = () => {
         if (S.view === 'note' && !cur()) S.view = S.back;
         const v = V[S.view]();
-        $('hl').innerHTML = v.hl || '';
-        $('ht').innerHTML = v.t ? `<h1>${esc(v.t)}</h1>` : '';
+        $('hl').innerHTML = ib('home', 'home', 'Home') + (v.crumb ? `<button class="crumb" data-a="back">${ic('back')}<span>${esc(v.crumb)}</span></button>` : `<h1>${esc(v.t)}</h1>`);
         $('hr').innerHTML = v.hr || '';
         $('v').className = v.fill ? 'fill' : '';
         $('v').innerHTML = v.html;
@@ -398,6 +400,18 @@
         render();
       };
 
+      const renameFolder = (raw, input) => {
+        const old = S.folder, name = raw.trim();
+        input.value = old;
+        if (old === 'All Notes' || !name || name === old) return;
+        if (name.toLowerCase() === 'all notes' || S.folders.some(f => f !== old && f.toLowerCase() === name.toLowerCase())) return toast('Folder exists');
+        S.folders = S.folders.map(f => f === old ? name : f);
+        S.notes.forEach(n => { n.folders = n.folders.map(f => f === old ? name : f); });
+        S.folder = name;
+        input.value = name;
+        saveDB();
+      };
+
       const exportDB = () => {
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([JSON.stringify({ folders: S.folders, notes: S.notes })], { type: 'application/octet-stream' }));
@@ -423,7 +437,9 @@
         open: el => open(el.dataset.v, S.view),
         folder: el => { S.folder = el.dataset.v; go('list'); },
         back: () => go(S.view === 'note' ? S.back : 'folders'),
+        home: () => go('folders'),
         settings: () => go('settings'),
+        rename: () => { $('fn').focus(); $('fn').select(); },
         new: () => {
           const from = S.view === 'list' ? 'list' : 'folders', now = new Date().toISOString();
           const n = { id: 'n' + Date.now(), title: '', body: '', folders: from === 'list' && S.folder !== 'All Notes' ? [S.folder] : [], createdAt: now, updatedAt: now };
@@ -540,9 +556,15 @@
 
       document.addEventListener('change', e => {
         if (e.target.id === 'fi' && e.target.files[0]) importDB(e.target.files[0]);
+        else if (e.target.id === 'fn') renameFolder(e.target.value, e.target);
       });
 
       document.addEventListener('keydown', e => {
+        if (e.target.id === 'fn') {
+          if (e.key === 'Enter') e.target.blur();
+          else if (e.key === 'Escape') { e.target.value = S.folder; e.target.blur(); }
+          return;
+        }
         if (!$('m').hidden) {
           if (e.key === 'Escape') closeModal();
           else if (e.key === 'Enter' && e.target.dataset.enter) { e.preventDefault(); A[e.target.dataset.enter](); }

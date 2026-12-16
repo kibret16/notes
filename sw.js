@@ -1,5 +1,5 @@
 // Bump VERSION whenever any cached file changes to trigger the in-app update prompt.
-const VERSION = 'notes-v1';
+const VERSION = 'notes-v2';
 const ASSETS = ['index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-192.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'favicon-32.png'];
 
 self.addEventListener('install', e => {
